@@ -1,0 +1,28 @@
+#install requirements
+
+#pip install -r requirements.txt
+
+
+numpy>=1.26.4
+pandas>=1.5.3
+wordcloud>=1.9.6
+scikit-learn>=1.8.0
+matplotlib>=3.10.8      #plotting
+seaborn>=0.13.2         #visualization
+xgboost>=1.7.6          #gradient boosting
+lightgbm>=3.3.5         #gradient boosting
+tensorflow>=2.21.0      #framework tools for ML
+keras>=2.9.0            #neural network API for Tensorflow
+plotly>=5.24.1          #visualization
+fastapi>=0.79.0         #backend api framework deploy models
+kaggle>=1.5.12          #kaggle api library for datasets
+kagglehub>=1.0.0
+contractions>=0.1.73    #list of contractions library
+
+nltk>=3.9.3             #stop words libary
+
+#openml>=0.15.1         #opted for kaggle dataset
+
+
+
+
