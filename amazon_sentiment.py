@@ -1,3 +1,4 @@
+"""
 # install requirements
 # run: pip install -r requirements.txt
 
@@ -51,20 +52,32 @@
 #    - Apply multi-class classifiers and compare results.
 # -----------------------------------------------
 
+"""
 
 import re
 import numpy as np
 import pandas as pd
+from sklearn.pipeline import make_pipeline
 from wordcloud import WordCloud, STOPWORDS, ImageColorGenerator
-from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from sklearn import metrics
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay, classification_report
 from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import AdaBoostClassifier
+
 import matplotlib.pyplot as plt
 import kagglehub
+
 import contractions
+
+from wordcloud_generator import generate_wordcloud
+from preprocess_text import preprocess
+
+
+# TO DO: need more memory efficiency - currently creating separate dataframes for each classifer
 
 
 #FROM KAGGLE WEBSITE DATASETS https://www.kaggle.com/datasets/bittlingmayer/amazonreviews/data
@@ -146,10 +159,11 @@ plt.show()
 training_df = pd.read_csv('data/Amazon_Reviews.csv', nrows=20000)
 # df = pd.read_csv('data/Amazon_Reviews.csv', skiprows=lambda i: i>0 and i%20!=0)
 
-# training_df = training_df.dropna(subset=['Review Text', 'Rating'])
-training_df = df.dropna(subset=['Review Text'])
 
-training_df = df.dropna(subset=['Rating'])
+# training_df = training_df.dropna(subset=['Review Text', 'Rating'])
+training_df = training_df.dropna(subset=['Review Text'])
+
+training_df = training_df.dropna(subset=['Rating'])
 
 training_df = training_df[training_df['Review Text'] != 'Review text not found']
 
@@ -157,109 +171,10 @@ training_df = training_df[training_df['Review Text'] != 'Review text not found']
 training_df['Rating Value'] = training_df['Rating'].str.extract(r'(\d+)').astype(int)
 training_df['Binary Sentiment Label'] = training_df['Rating Value'].apply(lambda x: 1 if x <=2 else 0).astype(int)
 
+
 print ("BEFORE PREPROCESSING+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ \n\n")
-print(training_df.head(10)[['Review Text', 'Rating Value']])
-
-
-
-def preprocess(text):
-
-    """
-    #MANUAL TEXT PROCESSING
-
-    sep_words = text.split()
-
-    mod_text = ' '.join(sep_words)
-
-    # REMOVING LEADING/TRAILLING WHITESPACE
-    mod_text = mod_text.strip()
-    """
-    contractions = {
-        "i'm": "i am",
-        "you're": "you are",
-        "he's": "he is",
-        "she's": "she is",
-        "it's": "it is",
-        "we're": "we are",
-        "they're": "they are",
-        "i've": "i have",
-        "you've": "you have",
-        "we've": "we have",
-        "they've": "they have",
-        "i'd": "i would",
-        "you'll": "you will",
-        "we'll": "we will",
-        "they'll": "they will",
-        "i'll": "i will",
-
-        "can't": "cannot",
-        "don't": "do not",
-        "didn't": "did not",
-        "isn't": "is not",
-        "aren't": "are not",
-        "wasn't": "was not",
-        "weren't": "were not",
-        "won't": "will not",
-        "hasn't": "has not",
-        "haven't": "have not",
-        "hadn't": "had not",
-        "shouldn't": "should not",
-        "wouldn't": "would not",
-        "couldn't": "could not",
-        "mightn't": "might not",
-        "mustn't": "must not",
-        "needn't": "need not",
-        "oughtn't": "ought not",
-        "would've": "would have",
-        "could've": "could have",
-        "should've": "should have",
-
-        "what's": "what is",
-        "who's": "who is",
-        "where's": "where is",
-        "when's": "when is",
-        "why's": "why is",
-        "how's": "how is",
-        "that's": "that is",
-        "this's": "this is",
-
-        "let's": "let us",
-        "here's": "here is",
-        "there's": "there is",
-        "who've": "who have",
-        "i'll": "i will",
-        "we'll": "we will",
-        "you'll": "you will"
-    }
-
-
-    text = str(text).lower()
-    # text = text.lower()
-
-    #ITERATE THROUGH TO EXPAND CONTRACTIONS i.e. don't => do not
-    ## need to add ability to detect misspelled words that still would be considered contraction
-    for contraction, expansion in contractions.items():
-        text = re.sub(r'\b' + contraction + r'\b', expansion, text)
-
-    #IMPORTED re for regex - syntax: re.sub(pattern, replace, string, count = 0, flags=0)
-
-    text = re.sub(r'[^\w\s]', '', text)                        # punctuation, white spaces
-
-
-
-    text = re.sub(r'\d+', '', text)  # multiple numbers
-    text = re.sub(r'\d{1,4}[-/.]\d{1,2}[-/.]\d{2,4}', '', text)  # remove dates
-    text = re.sub(r'<.*?>', '', text)
-    #
-    # emoji_pattern = re.compile("[\U0001F600-\U0001F64F\u2600-\u26FF\u2700-\u27BF\u2B50\u231A\uFE0F]+", flags=re.UNICODE)#remove html tags
-    #
-    # text = re.sub(emoji_pattern, '', text)                                 # remove emojis
-    text = re.sub(r'\s+', ' ', text).strip()                        # multiple spaces between words
-    text = re.sub(r'^\s+|\s+$', '', text)                           #lead/trail whitespace
-    text = re.sub(r'^\s+', '', text)
-    text = text.strip()#lead/trail whitespace
-
-    return text
+# print(training_df.head(10)[['Review Text', 'Rating Value']])
+print(training_df.sample(10)[['Review Text', 'Rating Value']])
 
 
 
@@ -268,59 +183,65 @@ def preprocess(text):
 
 training_df['Review Text'] = training_df['Review Text'].apply(preprocess)
 
+# preprocess(training_df)
+
 joined_reviews = " ".join(training_df['Review Text'])
 
 # preprocess(joined_reviews)
 
 
+
 print ("\n\n\nAFTER PREPROCESSING+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ \n")
-print(training_df.head(10)[['Review Text', 'Rating Value']])
+
+print(training_df[['Review Text', 'Binary Sentiment Label']].head(10))
+
 
 
 
 """
-        #### IMPORTANT WORDS TO NOTE AND BOOST #####
-        # bad cancelled third party would not waste money back
-"""
-
-
-all_stopwords = set(STOPWORDS)
-all_stopwords.update('english')
-custom_stopwords = ['why','doesn', 'hasn', 'haven', 'let', 'll', 'mustn', 're', 'shan', 've', 'weren', 'why', 'amazon',
-                    'prime', 'seller', 'account', 'phone', 'day', 'product', 'i', 'today', 'package', 'item', 'delivery']
-
-keep_words = {'not', 'no', 'nor', 'but', 'however', 'very', 'more', 'most', 'wasn', "wasn't", 'shouldn',
-              "shouldn't", 'won', "won't", 'wouldn', "wouldn't", 'isn', "isn't", 'can', "can't", 'doesn',
-              'don', "don't", 'hadn', "hadn't", 'couldn', "couldn't", "again", "against", "aren't", "because",
-              "cannot", "does", "didn't", "doing","down", "off", "i'd", "yourself","why", "would", "should",
-              "ever", "i'd", "like",}
-
-all_stopwords.update(custom_stopwords)
-all_stopwords = all_stopwords - keep_words
-all_stopwords = list(all_stopwords)
-all_stopwords.sort()
-
-
-
-print("PRINTING ALL STOP WORDS BELOW ===================\n")
-print(all_stopwords)
-
+    all_stopwords = set(STOPWORDS)
+    all_stopwords.update('english')
+    custom_stopwords = ['why','doesn', 'hasn', 'haven', 'let', 'll', 'mustn', 're', 'shan', 've', 'weren', 'why', 'amazon',
+                        'prime', 'seller', 'account', 'phone', 'day', 'product', 'i', 'today', 'package', 'item', 'delivery']
+    
+    keep_words = {'not', 'no', 'nor', 'but', 'however', 'very', 'more', 'most', 'wasn', "wasn't", 'shouldn',
+                  "shouldn't", 'won', "won't", 'wouldn', "wouldn't", 'isn', "isn't", 'can', "can't", 'doesn',
+                  'don', "don't", 'hadn', "hadn't", 'couldn', "couldn't", "again", "against", "aren't", "because",
+                  "cannot", "does", "didn't", "doing","down", "off", "i'd", "yourself","why", "would", "should",
+                  "ever", "i'd", "like",}
+    
+    all_stopwords.update(custom_stopwords)
+    all_stopwords = all_stopwords - keep_words
+    all_stopwords = list(all_stopwords)
+    all_stopwords.sort()
+    
+    
+    
+    print("PRINTING ALL STOP WORDS BELOW ===================\n")
+    print(all_stopwords)
+    """
 print("\n\n===================\n\n")
 
+
+print("\n\n=========TRAINING_DF COLUMNS==========\n")
 print(list(training_df.columns))
-print(training_df['Review Text'].head(10))
+
+selected_columns = ['Review Text', 'Rating Value']
+first_10_rows = training_df[selected_columns].head(10)
+
+print(first_10_rows)
+
+
+# print(training_df['Review Text','Rating Value'].sample(10))
+# print(training_df[['Review Text','Rating Value']].head(10))
+
 
 # WORDCLOUD
-wordcloud = WordCloud(width = 1600,
-                      height = 800,
-                      stopwords = all_stopwords,
-                      background_color = 'gray',
-                      max_words = 1000).generate(joined_reviews)
+all_stopwords = generate_wordcloud(joined_reviews)
 
-plt.figure(figsize=(15, 10))
-plt.imshow(wordcloud, interpolation='bilinear')
-plt.axis('off')  # Don't show the axes for the word cloud
-plt.show()
+
+
+
 
 #REVIEW AND IMPROVE STOP WORDS TO REDUCE NOISE
 
@@ -352,15 +273,17 @@ xTrain_feature, xTest_feature, yTrain_target, yTest_target = train_test_split(xR
 
 # WORD FREQUENCY - VECTORIZING - BUILDS BAG OF WORDS
 ## applied stopwords in vectorizing for optimization and less debugging
-bagofwords = CountVectorizer(
+vectorized = CountVectorizer(
     stop_words = all_stopwords,
     # max_df = .9,          #deciding to remove max freq attribute to have more granular control
     ngram_range = (1, 2)    #need to review tuples words and how to implement better ******
 
 )
-""""""
-df_train = bagofwords.fit_transform(xTrain_feature)
-df_test = bagofwords.transform(xTest_feature)
+
+
+# TRANSFORM TO FEATURE VECTORS
+df_train = vectorized.fit_transform(xTrain_feature)
+df_test = vectorized.transform(xTest_feature)
 
 # print("Training Samples: %d, features: %d" % xTrain_feature.shape)
 # print("Testing Samples: %d, features: %d" % xTest_feature.shape)
@@ -383,4 +306,76 @@ y_test_prediction = model.predict(df_test)
 print(classification_report(yTest_target, y_test_prediction))
 
 print("Accuracy: %.2f%%" % (metrics.accuracy_score(yTest_target, y_test_prediction)*100))
+
+
+
+
+print("============================================\n ADABOOST START \n============================================")
+
+# xReviewText = training_df['Review Text']
+# yRating = training_df['Binary Sentiment Label']
+
+X_train = None
+y_train = None
+
+x_test = None
+y_test = None
+
+
+tfid_vectorizer = TfidfVectorizer(max_features=10000, stop_words= all_stopwords)
+
+
+x = tfid_vectorizer.fit_transform(training_df['Review Text'])
+
+y = training_df['Binary Sentiment Label']
+
+x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2)
+
+# WEAK LEARNER CLASSIFIER - Decision tree method
+weak_learner = DecisionTreeClassifier(max_depth = 1)
+# weak_learner = DecisionTreeClassifier(max_depth = 1, criterion='gini')
+
+trained_adaboost = AdaBoostClassifier(base_learner, n_estimators=50)
+
+adaboost_pipeline = make_pipeline(tfid_vectorizer, trained_adaboost)
+
+trained_adaboost.fit(x_train, y_train)  #train model
+
+
+# PRINTING OUT PIPELINE FOR TOP ASSOCIATIONS AND STRONG RELATIONSHIPS
+feature_names = tfid_vectorizer.get_feature_names_out()
+importances = trained_adaboost.feature_importances_
+
+sorted_idx = np.argsort(importances)[::-1]
+
+top_n=10
+top_words = [(feature_names[i], importances[i]) for i in sorted_idx[:top_n]]
+
+# Print the top words
+print(f"Top {top_n} words most strongly related to sentiment:")
+for word, importance in top_words:
+    print(f"{word}: {importance*100:.4f}%")
+
+##########################################################################
+
+
+y_pred = trained_adaboost.predict(x_test)
+
+
+# print("Accuracy: %.2f%%" % (metrics.accuracy_score(yTest_target, y_test_prediction)*100))
+accuracy = accuracy_score(y_test, y_pred)*100
+
+print("\nAdaboost accuracy:")
+print(f"AdaBoost Model Accuracy: {accuracy:.4f}%")
+
+# Print detailed classification report
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred))
+
+
+# Print confusion matrix
+print("\nConfusion Matrix:")
+print(confusion_matrix(y_test, y_pred))
+
+
 
