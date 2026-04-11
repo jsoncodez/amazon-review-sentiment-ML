@@ -1,7 +1,3 @@
-#install requirements
-
-#pip install -r requirements.txt
-
 numpy
 pandas
 wordcloud
@@ -20,6 +16,3 @@ contractions    #list of contractions library
 nltk            #stop words libary
 joblib
 streamlit
-
-
-#openml>=0.15.1         #opted for kaggle dataset
