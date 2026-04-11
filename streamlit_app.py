@@ -4,11 +4,11 @@ from preprocess_text import preprocess
 
 
 st.set_page_config(
-    page_title="Amazon Review Sentiment Analysis",
+    page_title="Product Review Sentiment Analysis",
     layout="centered"
 )
 
-st.title("Amazon Review Sentiment Analysis")
+st.title("Product Review Sentiment Analysis")
 st.write("Enter a review to predict sentiment (Positive/Negative)")
 
 
