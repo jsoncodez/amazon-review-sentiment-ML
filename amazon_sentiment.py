@@ -79,17 +79,17 @@ from preprocess_text import preprocess
 dataset_id = "dongrelaxman/amazon-reviews-dataset"
 download_path = "./data"
 
-os.makedirs(download_path, exist_ok=True)   #validating if path exists
+#os.makedirs(download_path, exist_ok=True)   #validating if path exists
 
 
 # DOWNLOAD KAGGLE AMAZON REVIEW DATASET
-path = kagglehub.dataset_download(
-    dataset_id,
-    output_dir=download_path,
-)
+# path = kagglehub.dataset_download(
+#     dataset_id,
+#     output_dir=download_path,
+# )
 
-print(f"Dataset downloaded to: {path}")
-
+# print(f"Dataset downloaded to: {path}")
+print("Using local dataset in ./data/Amazon_Reviews.csv")
 
 # LOAD DATASET FROM KAGGLE
 # Load 2000 reviews at random
