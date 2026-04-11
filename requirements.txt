@@ -6,7 +6,7 @@ matplotlib      #plotting
 seaborn         #visualization
 xgboost         #gradient boosting
 lightgbm        #gradient boosting
-tensorflow      #framework tools for ML
+#tensorflow      #framework tools for ML
 keras           #neural network API for Tensorflow
 plotly          #visualization
 fastapi         #backend api framework deploy models
