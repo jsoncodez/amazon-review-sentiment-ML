@@ -66,14 +66,14 @@ from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import AdaBoostClassifier
+import joblib
+from sklearn.pipeline import make_pipeline
 
 import matplotlib.pyplot as plt
 import kagglehub
 
 from wordcloud_generator import generate_wordcloud
 from preprocess_text import preprocess
-
-
 
 #FROM KAGGLE WEBSITE DATASETS https://www.kaggle.com/datasets/bittlingmayer/amazonreviews/data
 dataset_id = "dongrelaxman/amazon-reviews-dataset"
@@ -117,6 +117,7 @@ df = df.dropna(subset=['Rating'])
     # RATINGS SHOW AS STRING, EXTRACT DATA FROM TEXT TO GET RATING, PREPROCESS DATA TO SHOW RATING AS INT
 df['Rating Value'] = df['Rating'].str.extract(r'(\d+)').astype(int)
 
+
 # print("===================printing df after preprocessing dataset===================\n")
 # print(df)
 # print(list(df.columns))
@@ -131,8 +132,10 @@ rating_counts = rating_counts.sort_index() #sort based on index increment 1-5 in
 rating_counts.plot(kind='bar')
 plt.subplots_adjust(bottom=0.4)
 
+
 plt.xlabel('Rating 1-5')
 plt.ylabel('Count')
+
 
 plt.show()
 
@@ -142,15 +145,19 @@ training_df = pd.read_csv('data/Amazon_Reviews.csv', nrows=20000)
 # df = pd.read_csv('data/Amazon_Reviews.csv', skiprows=lambda i: i>0 and i%20!=0)
 
 
+
 training_df = training_df.dropna(subset=['Review Text'])    #Remove rows where there is no review text NaN
 training_df = training_df.dropna(subset=['Rating'])         #Remove rows where there is no rating NaN
 training_df = training_df[training_df['Review Text'] != 'Review text not found']    #Remove rows with review text not found
 
 
+
 training_df['Rating Value'] = training_df['Rating'].str.extract(r'(\d+)').astype(int)
 training_df['Binary Sentiment Label'] = training_df['Rating Value'].apply(lambda x: 1 if x <=2 else 0).astype(int)
 
+
 print(training_df.sample(10)[['Review Text', 'Rating Value']])
+
 
 # print ("JOINED REVIEWS BELOW BEFORE PROCESSING\n\n==========+++++++++++++++++++++++++")
 # print (joined_reviews)
@@ -298,3 +305,19 @@ print(confusion_matrix(y_test, y_pred))
 accuracy = accuracy_score(y_test, y_pred)*100
 
 print(f"AdaBoost Model Accuracy: {accuracy:.4f}%")
+
+
+
+# Naive pipeline
+nb_pipeline = make_pipeline(vectorized, model)
+joblib.dump(nb_pipeline, "./model/naive_bayes_pipeline.pkl")
+print("Naive Bayes pipeline saved!")
+
+# AdaBoost pipeline
+adaboost_pipeline = make_pipeline(tfid_vectorizer, trained_adaboost)
+joblib.dump(adaboost_pipeline, "./model/adaboost_pipeline.pkl")
+print("AdaBoost pipeline saved!")
+
+
+
+
