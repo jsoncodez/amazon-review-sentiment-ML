@@ -2,46 +2,49 @@ import streamlit as st
 import joblib
 from preprocess_text import preprocess
 
-# Load model + vectorizer
-model = joblib.load("sentiment_model.pkl")
-vectorizer = joblib.load("vectorizer.pkl")
 
-# Page config
-st.set_page_config(page_title="Sentiment Analyzer", layout="centered")
+st.set_page_config(
+    page_title="Amazon Review Sentiment Analysis",
+    layout="centered"
+)
 
-st.title("🛍️ Amazon Review Sentiment Analyzer")
-st.write("Enter a product review and get sentiment prediction.")
+st.title("Amazon Review Sentiment Analysis")
+st.write("Enter a review to predict sentiment (Positive/Negative)")
 
-# Input box
-user_input = st.text_area("Enter Review Text:")
 
-if st.button("Analyze Sentiment"):
+# Model selection
+model_option = st.selectbox(
+    "Choose Model",
+    ("Naive Bayes", "AdaBoost")
+)
 
-    if user_input.strip() == "":
-        st.warning("Please enter a review.")
+
+# Load model pipeline
+
+@st.cache_resource(show_spinner=False)
+def load_pipeline(model_option):
+    if model_option == "Naive Bayes":
+        return joblib.load("./model/naive_bayes_pipeline.pkl")
     else:
-        # Preprocess text
-        cleaned_text = preprocess(user_input)
+        return joblib.load("./model/adaboost_pipeline.pkl")
 
-        # Vectorize
-        vectorized_text = vectorizer.transform([cleaned_text])
+pipeline = load_pipeline(model_option)
 
-        # Predict
-        prediction = model.predict(vectorized_text)[0]
-        probability = model.predict_proba(vectorized_text)[0]
 
-        # Output
-        if prediction == 1:
-            sentiment = "Negative 😡"
-        else:
-            sentiment = "Positive 😊"
+# Text Box
+user_input = st.text_area("Enter Review Text:", height=150)
 
-        st.subheader(f"Prediction: {sentiment}")
+# Predict Button
+if st.button("Predict Sentiment"):
+    if user_input.strip() == "":
+        st.warning("Please enter a review text.")
+    else:
+        # Preprocess the input
+        processed_text = preprocess(user_input)
 
-        st.write("### Confidence Scores:")
-        st.write(f"Negative: {probability[1]:.2f}")
-        st.write(f"Positive: {probability[0]:.2f}")
+        # Predict sentiment
+        prediction = pipeline.predict([processed_text])[0]
 
-        # Optional: show cleaned text
-        with st.expander("See Preprocessed Text"):
-            st.write(cleaned_text)
+        sentiment = "Negative" if prediction == 1 else "Positive"
+        st.success(f"Predicted Sentiment: {sentiment}")
+
